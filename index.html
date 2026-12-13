@@ -24,13 +24,14 @@
 }
 html,body{height:100%}
 body{margin:0;background:var(--night);color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+/* every screen: the bouquet fills the screen, the name sits over its bottom-left corner */
 .page{
-  box-sizing:border-box;
-  min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
-  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(380px,1fr) auto;gap:6px;
+  box-sizing:border-box;position:relative;
+  height:100dvh;min-height:480px;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
   padding-left:max(16px,env(safe-area-inset-left,0px));
   padding-right:max(16px,env(safe-area-inset-right,0px));
-  padding-block:14px 18px;
+  padding-top:max(14px,env(safe-area-inset-top,0px));
 }
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .top b{font-weight:500;color:var(--ink)}
@@ -47,16 +48,20 @@ body{margin:0;background:var(--night);color:var(--ink);font-family:var(--mono);-
 #bouquet{touch-action:pan-y;cursor:grab}
 #bouquet:active{cursor:grabbing}
 #bouquet:focus-visible{outline:2px solid var(--blush);outline-offset:-2px}
-.dedication{min-width:0}
+.dedication{position:absolute;z-index:2;left:max(16px,env(safe-area-inset-left,0px));bottom:max(6px,env(safe-area-inset-bottom,0px));width:min(64vw,300px);pointer-events:none}
 #name{display:block;width:100%}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (max-width:551px){   /* stage narrower than 520px, matching the JS "small" mode */
+@media (max-width:519px){   /* phones, matching the JS "small" mode */
+  .stage{margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)))}   /* edge to edge */
+  .stage canvas{   /* a thinner edge fade, so the outer leaves are not faded away */
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent),linear-gradient(180deg,transparent,#000 4%,#000 96%,transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent),linear-gradient(180deg,transparent,#000 4%,#000 96%,transparent)}
   #glow{filter:blur(3px) saturate(1.2);opacity:.25}
   .stage::before,.stage::after{filter:blur(20px)}
 }
-@media (min-width:900px){   /* the bouquet takes the whole screen; the name sits over its bottom-left corner */
-  .page{position:relative;height:100dvh;min-height:620px;grid-template-rows:auto minmax(0,1fr);gap:0;padding-block:20px 12px}
-  .dedication{position:absolute;z-index:2;left:max(16px,env(safe-area-inset-left,0px));bottom:10px;width:clamp(300px,26vw,460px);pointer-events:none}
+@media (min-width:900px){
+  .page{min-height:620px;padding-top:20px}
+  .dedication{bottom:10px;width:clamp(300px,26vw,460px)}
 }
 @media (prefers-reduced-motion:reduce){.stage::before,.stage::after{animation:none;opacity:.6}}
 </style>
@@ -745,8 +750,8 @@ function setGrid(w, h, cw_, ch_) {
   const n = cols * rows;
   zb = new Float32Array(n); ix = new Int32Array(n); ky = new Uint16Array(n); gl = new Uint8Array(n); ord = new Uint32Array(n);
   bPrev = new Float32Array(n); mPrev = new Uint8Array(n);
-  S = Math.min(H / 2.85, W / (W < 520 ? 2.4 : 3.25));   // phones: fill the width, let the outer leaves fade at the edges
-  cyK = 0.55;                                            // sit the bouquet a little low: its flowers reach higher than its stems
+  S = Math.min(H / 2.85, W / (W < 520 ? 3.2 : 3.25));   // the whole bouquet fits the width, nothing cut off at the sides
+  cyK = small ? 0.47 : 0.55;                                          // sit the bouquet a little low: its flowers reach higher than its stems
   if (!builtS || Math.abs(S - builtS) / builtS > 0.08) { defineSurfaces(); builtS = S; }
 }
 function setLight(t) {

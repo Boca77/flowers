@@ -23,7 +23,7 @@
   color-scheme:dark;
 }
 html,body{height:100%}
-body{background:var(--night);color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;background:var(--night);color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 .page{
   box-sizing:border-box;
   min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
@@ -54,9 +54,9 @@ body{background:var(--night);color:var(--ink);font-family:var(--mono);-webkit-fo
   #glow{filter:blur(3px) saturate(1.2);opacity:.25}
   .stage::before,.stage::after{filter:blur(20px)}
 }
-@media (min-width:900px){   /* one centred column: the bouquet takes the whole screen, the name a short strip below */
-  .page{height:100dvh;min-height:620px;grid-template-rows:auto minmax(0,1fr) auto;gap:0;padding-block:20px 12px}
-  .dedication{justify-self:center;width:min(100%,380px)}
+@media (min-width:900px){   /* the bouquet takes the whole screen; the name sits over its bottom-left corner */
+  .page{position:relative;height:100dvh;min-height:620px;grid-template-rows:auto minmax(0,1fr);gap:0;padding-block:20px 12px}
+  .dedication{position:absolute;z-index:2;left:max(16px,env(safe-area-inset-left,0px));bottom:10px;width:clamp(300px,26vw,460px);pointer-events:none}
 }
 @media (prefers-reduced-motion:reduce){.stage::before,.stage::after{animation:none;opacity:.6}}
 </style>
@@ -71,7 +71,7 @@ body{background:var(--night);color:var(--ink);font-family:var(--mono);-webkit-fo
 
   <div class="stage" id="stage">
     <canvas id="glow" aria-hidden="true"></canvas>
-    <canvas id="bouquet" tabindex="0" role="img" aria-label="An animated bouquet drawn entirely in text characters: five sunflowers, eight gerberas, five roses and a rosebud, red hypericum berries, golden solidago, white daisies, baby's breath, lavender, eucalyptus, yellow billy buttons and green leaves, tied with a pink ribbon. The stems grow, the flowers bloom with a burst of glitter, ten butterflies circle it and rest on the flowers, fireflies and petals swirl, a fairy visits each flower and lights it up, hearts float up, an aurora and shooting stars fill the sky, spirals of stars rise around it and the camera glides between close-ups. Drag or use the arrow keys to turn it; tap for a breeze."></canvas>
+    <canvas id="bouquet" tabindex="0" role="img" aria-label="An animated bouquet drawn entirely in text characters: five sunflowers, three pink lilies, six gerberas, five roses and a rosebud, red hypericum berries, golden solidago, white daisies, baby's breath, lavender, eucalyptus, yellow billy buttons and green leaves, tied with a pink ribbon. The stems grow, the flowers bloom with a burst of glitter, ten butterflies circle it and rest on the flowers, fireflies and petals swirl, a fairy visits each flower and lights it up, hearts float up, an aurora and shooting stars fill the sky, spirals of stars rise around it and the camera glides between close-ups. Drag or use the arrow keys to turn it; tap for a breeze."></canvas>
   </div>
 
   <section class="dedication">
@@ -100,7 +100,7 @@ const RN = RAMP.length - 1;
 const GLY = RCH.concat(['|', '-', '_', '/', '\\']), EG = RCH.length;   // shading ramp, then outline strokes
 const LV = 32;
 const ROSE = 0, STEM = 1, LEAF = 2, SEPAL = 3, SUNPET = 4, SUNDISK = 5, GOR = 6, GPK = 7, GCO = 8, GMG = 9,
-      GCTR = 10, DAISY = 11, DAISYC = 12, CRASP = 13, LAV = 14, RIB = 15, EUC = 16, BFO = 17, BFB = 18, BFY = 19, ROSEP = 20, ROSEC = 21, DEW = 22, BFP = 23, AURT = 24, AURV = 25, BERRY = 26, BFW = 27, BFR = 28, BFT = 29;
+      GCTR = 10, DAISY = 11, DAISYC = 12, CRASP = 13, LAV = 14, RIB = 15, EUC = 16, BFO = 17, BFB = 18, BFY = 19, ROSEP = 20, ROSEC = 21, DEW = 22, BFP = 23, AURT = 24, AURV = 25, BERRY = 26, BFW = 27, BFR = 28, BFT = 29, LILY = 30;
 const GERB = [.1, .16, 14, .8];
 // [colour stops dark → light, variant tint, tint per variant step, [sheen, specular, exponent, backside]]
 const MDEF = [
@@ -133,7 +133,8 @@ const MDEF = [
   [[[0,'#1a0204'],[.3,'#5a0610'],[.55,'#a0101e'],[.78,'#e0303c'],[1,'#ffb0b0']], '#3a0a06', .15, [.1,.8,36,.6]],
   [[[0,'#14161a'],[.3,'#4a4e56'],[.6,'#b8bcc4'],[.85,'#eef0f2'],[1,'#ffffff']], '#0a0a0c', .3, [.2,.3,16,.85]],
   [[[0,'#140202'],[.3,'#4a0806'],[.55,'#a8180c'],[.78,'#ee4a2a'],[1,'#ffc0a0']], '#080202', .3, [.15,.25,16,.8]],
-  [[[0,'#021012'],[.3,'#063a40'],[.55,'#0e8a90'],[.78,'#3ad8d0'],[1,'#c8fff8']], '#020608', .3, [.35,.5,22,.8]]
+  [[[0,'#021012'],[.3,'#063a40'],[.55,'#0e8a90'],[.78,'#3ad8d0'],[1,'#c8fff8']], '#020608', .3, [.35,.5,22,.8]],
+  [[[0,'#1e0612'],[.2,'#5a1436'],[.42,'#b03a72'],[.62,'#e277a6'],[.8,'#f7b8d2'],[.93,'#ffe4ef'],[1,'#fff8fb']], '#7a0a34', .22, [.2,.3,18,.8]]
 ];
 const NM = MDEF.length;
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -165,7 +166,7 @@ let light = [0, 0, 1], half = [0, 0, 1], tNow = 0;
 const headFlash = new Float32Array(128);              // a flower lights up when the fairy visits
 let surfaces = [], live = [], heads = [], cur = {};
 let N = 0, PX, PY, PZ, NX, NY, NZ, AA, BB, MAT, BT, HID, SW, SID;
-let W = 0, H = 0, cw = 5, ch = 10, cols = 0, rows = 0, S = 0, builtS = 0, small = false;
+let W = 0, H = 0, cw = 5, ch = 10, cols = 0, rows = 0, S = 0, builtS = 0, small = false, cyK = 0.5;
 let zb, ix, ky, gl, ord, bPrev, mPrev, drawn = 0, frameNo = 0;
 const cnt = new Uint32Array(NK), start = new Uint32Array(NK);
 
@@ -298,6 +299,25 @@ function daisy(P, D, s, seed) {
   disk(T, 0.05 * s, u => -0.005 - 0.025 * s * (1 - u * u), SEPAL, null, 0.8);
   petals(T, { count: 24, r0: 0.04 * s, L: 0.11 * s, W: 0.02 * s, lift: 0.05, droop: 0.35, cup: 0.1, mat: DAISY, close: 1.3, seed, vfn: (u, av) => av < 0.1 ? 0.3 : 0 });
   return 0.03 * s;
+}
+// A stargazer lily: two whorls of three long tepals that flare out and curl back at the tips,
+// a midrib and dark freckles towards the throat, six stamens with rust anthers and a green pistil.
+function lily(P, D, s, seed) {
+  const T = frameAt(P, D), [e1, e2, e3] = T.B;
+  const sv = (u, av) => av < 0.09 ? 0.3
+    : (u > 0.08 && u < 0.55 && av < 0.7 && hash(Math.floor(u * 34) * 7.3 + Math.floor(av * 7) * 3.1 + seed) < 0.16 ? 0.99 : 0);
+  petals(T, { count: 3, r0: 0.018 * s, L: 0.34 * s, W: 0.07 * s, lift: 1.05, droop: 2.0, cup: 0.35, mat: LILY, close: 0.5, seed, vfn: sv });
+  petals(T, { count: 3, r0: 0.018 * s, L: 0.31 * s, W: 0.056 * s, lift: 1.12, droop: 2.1, cup: 0.3, mat: LILY, close: 0.45, phase: Math.PI / 3, seed: seed + 4, vfn: sv });
+  disk(T, 0.03 * s, u => -0.01 * s * (1 - u * u), SEPAL, null, 0.8);
+  const at = (x, y, z) => [0, 1, 2].map(i => P[i] + e1[i] * x + e2[i] * y + e3[i] * z);
+  for (let k = 0; k < 7; k++) {                 // six stamens, then the pistil down the middle
+    const pistil = k === 6, a = k * TAU / 6 + 0.5 + 0.2 * (hash(seed + k) - 0.5);
+    const sp = pistil ? 0.05 : 0.38, Ls = (pistil ? 0.24 : 0.2 + 0.03 * hash(seed * 3 + k)) * s;
+    const end = at(Math.cos(a) * sp * Ls, Math.sin(a) * sp * Ls, Ls);
+    tube(u => [0, 1, 2].map(i => P[i] + (end[i] - P[i]) * u), () => 0.0035 * s, dn(Ls * S, 4, 30), 4, STEM);
+    sphere(end, (pistil ? 0.011 : 0.013) * s, pistil ? LEAF : BFO, null, 4, 6);
+  }
+  return 0.04 * s;
 }
 function rose(P, D, s, mat) {
   const T = frameAt(P, D), RS = 0.42 * s;
@@ -569,7 +589,7 @@ function defineSurfaces() {
   flower(1, 0, 0, 1.3, 2.1, (P, D) => sunflower(P, D, 1.2, 1), 0.028);
   flower(2, 0, 0.7, 1.3, 2.5, (P, D) => sunflower(P, D, 1.05, 2), 0.026);
   flower(3, 1.05, 0.7, 1.3, 2.8, (P, D) => rose(P, D, 1.2, ROSE), 0.02, undefined, roseExtras);
-  flower(4, 2.1, 0.7, 1.3, 3.1, (P, D) => gerbera(P, D, 1.15, GOR, 4), 0.018);
+  flower(4, 2.1, 0.7, 1.3, 3.1, (P, D) => lily(P, D, 1.1, 4), 0.018);
   flower(5, 3.14, 0.7, 1.3, 3.4, (P, D) => sunflower(P, D, 1.02, 5), 0.026);
   flower(6, 4.19, 0.7, 1.3, 3.7, (P, D) => gerbera(P, D, 1.15, GPK, 6), 0.018);
   flower(7, 5.24, 0.7, 1.3, 4.0, (P, D) => gerbera(P, D, 1.15, GMG, 7), 0.018);
@@ -592,11 +612,11 @@ function defineSurfaces() {
   flower(63, 1.95, 1.4, 1.42, 6.2, (P, D) => daisy(P, D, 1.1, 63), 0.01);
   flower(64, 2.5, 1.38, 1.42, 6.3, (P, D) => gerbera(P, D, 0.95, GMG, 64), 0.015);
   flower(65, 3.05, 1.36, 1.42, 6.4, (P, D) => sunflower(P, D, 0.8, 65), 0.02);
-  flower(66, 3.65, 1.42, 1.42, 6.5, (P, D) => gerbera(P, D, 0.95, GCO, 66), 0.015);
+  flower(66, 3.65, 1.42, 1.42, 6.5, (P, D) => lily(P, D, 0.95, 66), 0.016);
   flower(67, 4.2, 1.38, 1.42, 6.6, (P, D) => rose(P, D, 0.9, ROSEP), 0.016, undefined, roseExtras);
   flower(68, 4.75, 1.4, 1.42, 6.7, (P, D) => daisy(P, D, 1.1, 68), 0.01);
   flower(69, 5.3, 1.36, 1.42, 6.8, (P, D) => gerbera(P, D, 0.95, GPK, 69), 0.015);
-  flower(70, 5.85, 1.42, 1.42, 6.9, (P, D) => daisy(P, D, 1.0, 70), 0.01);
+  flower(70, 5.85, 1.42, 1.42, 6.9, (P, D) => lily(P, D, 0.9, 70), 0.016);
   // lavender spikes
   [[2.45, 1.0], [4.71, 1.0], [0.25, 1.25], [3.0, 1.32]].forEach(([th, ph], k) => {
     const g = 20 + k, p = place(th, ph, 1.15, 1.4), Lh = 0.42, D = p.D, P = p.P;
@@ -725,7 +745,8 @@ function setGrid(w, h, cw_, ch_) {
   const n = cols * rows;
   zb = new Float32Array(n); ix = new Int32Array(n); ky = new Uint16Array(n); gl = new Uint8Array(n); ord = new Uint32Array(n);
   bPrev = new Float32Array(n); mPrev = new Uint8Array(n);
-  S = Math.min(H / 2.85, W / (W < 520 ? 2.75 : 3.25));   // phones: fill the width, let the outer leaves fade at the edges
+  S = Math.min(H / 2.85, W / (W < 520 ? 2.4 : 3.25));   // phones: fill the width, let the outer leaves fade at the edges
+  cyK = 0.55;                                            // sit the bouquet a little low: its flowers reach higher than its stems
   if (!builtS || Math.abs(S - builtS) / builtS > 0.08) { defineSurfaces(); builtS = S; }
 }
 function setLight(t) {
@@ -743,7 +764,7 @@ const PT = [0, 0, 0];
 function projectPt(x, y, z) {   // returns a shared array: read it before the next call
   const x1 = x * pc.ca - y * pc.sa, y1 = x * pc.sa + y * pc.ca, d = y1 * pc.cb - z * pc.sb - pc.td, up = y1 * pc.sb + z * pc.cb - pc.tup;
   const k = F / Math.max(0.6, F + d);
-  PT[0] = W / 2 + (x1 - pc.tx1) * pc.SZ * k; PT[1] = H / 2 - up * pc.SZ * k; PT[2] = d;
+  PT[0] = W / 2 + (x1 - pc.tx1) * pc.SZ * k; PT[1] = H * cyK - up * pc.SZ * k; PT[2] = d;
   return PT;
 }
 
@@ -751,7 +772,7 @@ function rasterize() {
   frameNo++;
   camUpdate();
   const ca = Math.cos(cam.yaw), sa = Math.sin(cam.yaw), cb = Math.cos(cam.pitch), sb = Math.sin(cam.pitch);
-  const SZ = S * cam.zoom, icw = 1 / cw, ich = 1 / ch, cx = W / 2, cy = H / 2;
+  const SZ = S * cam.zoom, icw = 1 / cw, ich = 1 / ch, cx = W / 2, cy = H * cyK;
   const tx1 = cam.tx * ca - cam.ty * sa, ty1 = cam.tx * sa + cam.ty * ca;
   const td = ty1 * cb - cam.tz * sb, tup = ty1 * sb + cam.tz * cb;
   const spc = SPACING * cam.zoom, spx = spc > 1 ? Math.ceil(spc) - 1 : 0;
@@ -879,7 +900,7 @@ function resize() {
 
 /* ---------- effects ---------- */
 const SEQ = ['@', 'o', 'c', '(', "'", ')', 'o'], SEQL = [26, 22, 19, 16, 12, 16, 22];
-const PETAL_MATS = [ROSE, ROSEP, ROSEC, SUNPET, GOR, GPK, GCO, GMG, DAISY];
+const PETAL_MATS = [ROSE, ROSEP, ROSEC, SUNPET, GOR, GPK, GCO, GMG, DAISY, LILY];
 const SPARK_MATS = [SUNPET, GPK, DAISY, LAV, ROSEC, DAISYC, ROSEP];
 const pick = a => a[(Math.random() * a.length) | 0];
 const pal = (m, l) => PAL[m * 4 * LV + clamp(l | 0, 0, LV - 1)];

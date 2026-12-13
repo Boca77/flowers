@@ -54,11 +54,9 @@ body{background:var(--night);color:var(--ink);font-family:var(--mono);-webkit-fo
   #glow{filter:blur(3px) saturate(1.2);opacity:.25}
   .stage::before,.stage::after{filter:blur(20px)}
 }
-@media (min-width:900px){
-  .page{grid-template-columns:minmax(320px,5fr) 7fr;grid-template-rows:auto minmax(0,1fr);column-gap:clamp(24px,4vw,64px);padding-block:24px 32px}
-  .top{grid-column:1/-1}
-  .stage{grid-column:2;grid-row:2;min-height:600px}
-  .dedication{grid-column:1;grid-row:2;align-self:end;padding-bottom:6vh}
+@media (min-width:900px){   /* one centred column: the bouquet takes the whole screen, the name a short strip below */
+  .page{height:100dvh;min-height:620px;grid-template-rows:auto minmax(0,1fr) auto;gap:0;padding-block:20px 12px}
+  .dedication{justify-self:center;width:min(100%,380px)}
 }
 @media (prefers-reduced-motion:reduce){.stage::before,.stage::after{animation:none;opacity:.6}}
 </style>
@@ -727,7 +725,7 @@ function setGrid(w, h, cw_, ch_) {
   const n = cols * rows;
   zb = new Float32Array(n); ix = new Int32Array(n); ky = new Uint16Array(n); gl = new Uint8Array(n); ord = new Uint32Array(n);
   bPrev = new Float32Array(n); mPrev = new Uint8Array(n);
-  S = Math.min(H / 2.95, W / (W < 520 ? 2.75 : 3.25));   // phones: fill the width, let the outer leaves fade at the edges
+  S = Math.min(H / 2.85, W / (W < 520 ? 2.75 : 3.25));   // phones: fill the width, let the outer leaves fade at the edges
   if (!builtS || Math.abs(S - builtS) / builtS > 0.08) { defineSurfaces(); builtS = S; }
 }
 function setLight(t) {

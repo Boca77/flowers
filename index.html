@@ -889,13 +889,19 @@ function resize() {
   const r = stage.getBoundingClientRect();
   if (r.width < 10 || r.height < 10) return;
   dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-  glow.width = Math.max(1, Math.round(r.width / 7)); glow.height = Math.max(1, Math.round(r.height / 7));
+  // resizing a canvas wipes it, so only touch the sizes that really changed
+  const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const gw = Math.max(1, Math.round(r.width / 7)), gh = Math.max(1, Math.round(r.height / 7));
+  if (glow.width !== gw || glow.height !== gh) { glow.width = gw; glow.height = gh; }
   const fs = (r.width < 520 ? 3.3 : r.width < 1000 ? 4.5 : 5.2) * quality / 0.6;
   ctx.font = `${fs * dpr}px ${MONO}`; ctx.textBaseline = 'top';
   cwD = ctx.measureText('M').width || fs * 0.6 * dpr; chD = fs * 1.16 * dpr;
   setGrid(r.width, r.height, cwD / dpr, chD / dpr);
   dirty = true;
+  // and redraw straight away: resizes arrive after the frame was drawn, and the browser
+  // would otherwise show the wiped canvas for a frame (a black flash)
+  renderScene(tNow); dirty = false;
 }
 
 /* ---------- effects ---------- */
@@ -1306,7 +1312,8 @@ function layoutName() {
   const ndpr = Math.min(2, window.devicePixelRatio || 1);
   nd = ndpr; nW = w; nH = h;
   nameCv.style.height = h + 'px';
-  nameCv.width = Math.round(w * ndpr); nameCv.height = Math.round(h * ndpr);
+  const nw = Math.round(w * ndpr), nh = Math.round(h * ndpr);
+  if (nameCv.width !== nw || nameCv.height !== nh) { nameCv.width = nw; nameCv.height = nh; }
   const fs = (w < 520 ? 4.2 : 5) / 0.6;
   nctx.font = `${fs * ndpr}px ${MONO}`; nctx.textBaseline = 'top';
   ncwD = nctx.measureText('M').width || fs * 0.6 * ndpr; ncw = ncwD / ndpr; nch = fs * 1.12; nchD = nch * ndpr;
@@ -1347,6 +1354,7 @@ function layoutName() {
   if (!floaters.length) for (let i = 0; i < 24; i++) floaters.push(newFloater(true));
   if (!nameT0) nameT0 = performance.now();
   nameDirty = true;
+  renderName(performance.now());   // redraw now so a resize never shows a blank name for a frame
 }
 // hearts made of characters, in five sizes; brighter towards a highlight at the top left
 const HSIZES = [5, 7, 9, 11, 13], HG = ['.', ':', '+', '*', '%', '#', '@'];

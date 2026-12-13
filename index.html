@@ -77,8 +77,8 @@ body{background:var(--night);color:var(--ink);font-family:var(--mono);-webkit-fo
   </div>
 
   <section class="dedication">
-    <h1 class="sr-only">Moni</h1>
-    <canvas id="name" role="img" aria-label="Moni, written in characters coloured like the bouquet, with beating hearts circling and floating around it"></canvas>
+    <h1 class="sr-only">4 Moni</h1>
+    <canvas id="name" role="img" aria-label="4 Moni, written in characters coloured like the bouquet, with beating hearts circling and floating around it"></canvas>
   </section>
 </main>
 
@@ -1273,14 +1273,15 @@ function updateOpen() {
 }
 
 /* ---------- name in glyphs, coloured like the bouquet ---------- */
+const NAME = '4 Moni';
 const nameCv = document.getElementById('name'), nctx = nameCv.getContext('2d');
 const NAME_MATS = [SUNPET, GOR, GCO, GPK, GMG];
-let ncw = 4, nch = 8, ncwD = 8, nchD = 16, ncols = 0, nrows = 0, cov = null, delay = null, nameT0 = 0, nameDirty = true;
+let ncw = 4, nch = 8, ncwD = 8, nchD = 16, ncols = 0, nrows = 0, cov = null, delay = null, keep = null, nameT0 = 0, nameDirty = true;
 const nbuckets = Array.from({ length: NAME_MATS.length * LV }, () => []);
 function layoutName() {
   const w = nameCv.parentElement.clientWidth;
   if (!w) return;
-  const h = Math.round(clamp(w * 0.42, 120, 260));
+  const h = Math.round(clamp(w * (w < 520 ? 0.5 : 0.42), 120, 260));
   const ndpr = Math.min(2, window.devicePixelRatio || 1);
   nd = ndpr; nW = w; nH = h;
   nameCv.style.height = h + 'px';
@@ -1293,12 +1294,12 @@ function layoutName() {
   off.width = Math.ceil(w); off.height = h;
   const o = off.getContext('2d');
   o.font = `italic 700 100px ${SERIF}`;
-  const mw = o.measureText('Moni').width || 300;
-  const size = Math.min(h * 0.62, 100 * (w * 0.78) / mw), tw = mw * size / 100, tx = (w - tw) / 2;
+  const mw = o.measureText(NAME).width || 300;
+  const size = Math.min(h * 0.62, 100 * (w * (w < 520 ? 0.92 : 0.84)) / mw), tw = mw * size / 100, tx = (w - tw) / 2;
   nbox = { cx: w / 2, cy: h * 0.7 - size * 0.3, hw: tw / 2, hh: size * 0.42 };
   o.font = `italic 700 ${size}px ${SERIF}`;
   o.fillStyle = '#fff'; o.textBaseline = 'alphabetic';
-  o.fillText('Moni', tx, h * 0.7);
+  o.fillText(NAME, tx, h * 0.7);
   const data = o.getImageData(0, 0, off.width, off.height).data;
   cov = new Float32Array(ncols * nrows); delay = new Float32Array(ncols * nrows);
   for (let r = 0; r < nrows; r++) for (let c = 0; c < ncols; c++) {
@@ -1311,6 +1312,15 @@ function layoutName() {
     const k = r * ncols + c;
     cov[k] = sum / (9 * 255);
     delay[k] = c / ncols * 1.3 + Math.random() * 0.35;
+  }
+  // cells on or right next to a letter: hearts never draw there, so the name stays readable
+  keep = new Uint8Array(ncols * nrows);
+  for (let r = 0; r < nrows; r++) for (let c = 0; c < ncols; c++) {
+    if (cov[r * ncols + c] < 0.12) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const rr = r + dy, cc = c + dx;
+      if (rr >= 0 && rr < nrows && cc >= 0 && cc < ncols) keep[rr * ncols + cc] = 1;
+    }
   }
   HM = HSIZES.map(heartMask);
   if (!floaters.length) for (let i = 0; i < 24; i++) floaters.push(newFloater(true));
@@ -1341,6 +1351,8 @@ function drawHeart(px, py, si, mat, bright) {
   const m = HM[clamp(si, 0, HM.length - 1)];
   if (!m) return;
   for (const e of m) {
+    const hc = Math.floor((px + e.dx * ncw) / ncw), hr = Math.floor((py + e.dy * nch) / nch);
+    if (hc >= 0 && hr >= 0 && hc < ncols && hr < nrows && keep[hr * ncols + hc]) continue;
     const v = e.b * bright, col = PAL[mat * 4 * LV + clamp((8 + v * 23) | 0, 0, 31)];
     if (col !== nLast) { nctx.fillStyle = col; nLast = col; }
     nctx.fillText(HG[Math.min(6, (v * 7) | 0)], (px + e.dx * ncw - ncw / 2) * nd, (py + e.dy * nch - nch / 2) * nd);
@@ -1382,7 +1394,7 @@ function renderName(now) {
     const c = k % ncols, r = (k / ncols) | 0;
     const appear = clamp((el - delay[k]) / 0.5, 0, 1);
     const sh = Math.sin(c * 0.21 - t * 1.7 + r * 0.4) * 0.5 + 0.5;
-    const b = clamp((0.46 + 0.28 * cv0 + 0.18 * sh) * (0.4 + 0.6 * appear), 0, 0.999);
+    const b = clamp((0.52 + 0.3 * cv0 + 0.16 * sh) * (0.4 + 0.6 * appear), 0, 0.999);
     const mi = Math.min(NAME_MATS.length - 1, (c / ncols * NAME_MATS.length) | 0);
     nbuckets[mi * LV + ((b * LV) | 0)].push(k);
   }
